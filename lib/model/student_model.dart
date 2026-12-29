@@ -1,5 +1,5 @@
-class Student {
-  const Student({
+class StudentModel {
+  const StudentModel({
     required this.studentId,
     required this.name,
     required this.age,

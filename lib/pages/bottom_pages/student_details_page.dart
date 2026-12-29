@@ -1,7 +1,10 @@
-import 'package:bloc_state_management/model/student_model.dart';
+import 'package:bloc_state_management/view_model/student%20_viewmodel.dart';
+import 'package:bloc_state_management/view_model/student_event.dart';
+import 'package:bloc_state_management/view_model/student_state.dart';
 import 'package:bloc_state_management/widgets/my_loading_button.dart';
 import 'package:bloc_state_management/widgets/my_textfield.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 class StudentDetailsPage extends StatelessWidget {
@@ -13,8 +16,6 @@ class StudentDetailsPage extends StatelessWidget {
 
   final _selectedCourse = ValueNotifier<String?>(null);
 
-  final List<Student> _students = [];
-
   static const _courses = [
     'Flutter Development',
     'Web Development',
@@ -24,6 +25,15 @@ class StudentDetailsPage extends StatelessWidget {
 
   void _submit(BuildContext context) {
     if (!_formKey.currentState!.validate()) return;
+
+    // Data lai view model ma send garne
+    context.read<StudentViewmodel>().add(
+      AddStudentEvent(
+        name: _nameController.text.trim(),
+        age: int.parse(_ageController.text.trim()),
+        course: _selectedCourse.value!,
+      ),
+    );
 
     _formKey.currentState!.reset();
     _nameController.clear();
@@ -35,7 +45,12 @@ class StudentDetailsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Student Details (${_students.length})')),
+      appBar: AppBar(
+        title: BlocBuilder<StudentViewmodel, StudentState>(
+          builder: (context, state) =>
+              Text('Student Details (${state.lstStudent.length})'),
+        ),
+      ),
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -96,17 +111,21 @@ class StudentDetailsPage extends StatelessWidget {
               ),
             ),
             const Divider(height: 1),
-            _students.isEmpty
-                ? const Padding(
+            BlocBuilder<StudentViewmodel, StudentState>(
+              builder: (context, state) {
+                final students = state.lstStudent;
+                if (students.isEmpty) {
+                  return const Padding(
                     padding: EdgeInsets.all(24),
                     child: Text('No students yet'),
-                  )
-                : ListView.builder(
+                  );
+                } else {
+                  return ListView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    itemCount: _students.length,
+                    itemCount: students.length,
                     itemBuilder: (context, index) {
-                      final s = _students[index];
+                      final s = students[index];
                       return ListTile(
                         leading: CircleAvatar(
                           child: Text(s.name[0].toUpperCase()),
@@ -115,11 +134,18 @@ class StudentDetailsPage extends StatelessWidget {
                         subtitle: Text('ID ${s.studentId}'),
                         trailing: IconButton(
                           icon: const Icon(Icons.delete_outline),
-                          onPressed: () {},
+                          onPressed: () {
+                            context.read<StudentViewmodel>().add(
+                              DeleteStudentEvent(studentID: s.studentId),
+                            );
+                          },
                         ),
                       );
                     },
-                  ),
+                  );
+                }
+              },
+            ),
           ],
         ),
       ),
